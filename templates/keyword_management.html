@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>구독 키워드 관리</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root { --primary:#8a73f8; --secondary:#6e55c3; --light:#f7f3ff; }
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+         background:linear-gradient(135deg,#e0d0f5 0%,#f7f3ff 100%);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+    .card{width:100%;max-width:560px;background:#fff;border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.15);padding:28px}
+    h1{margin:0 0 6px;font-size:24px;color:#2b2b2b}
+    .sub{color:#777;margin:0 0 20px}
+    .section{margin:18px 0}
+    .section h3{margin:0 0 10px;font-size:14px;color:var(--secondary)}
+    .chips, .preset{display:flex;flex-wrap:wrap;gap:10px}
+    .chip{display:inline-flex;align-items:center;gap:6px;background:var(--primary);color:#fff;border:1px solid var(--secondary);border-radius:999px;padding:8px 12px;font-size:13px}
+    .chip button{all:unset;cursor:pointer;font-weight:700}
+    .preset input{display:none}
+    .preset label{cursor:pointer;border:1px solid #e0d0f5;background:var(--light);color:var(--secondary);padding:8px 12px;border-radius:999px;font-size:13px}
+    .preset input:checked + label{background:linear-gradient(90deg,var(--primary),var(--secondary));color:#fff;border-color:var(--secondary)}
+    .row{display:flex;gap:10px}
+    input[type="text"],input[type="time"]{flex:1;border:1px solid #eee;border-radius:10px;padding:12px 14px;font-size:15px;box-sizing:border-box}
+    input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(138,115,248,.2)}
+    .actions{margin-top:18px}
+    .btn{width:100%;padding:14px 16px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+    .msg{margin-top:14px;padding:10px;border-radius:8px;font-size:14px;text-align:center;display:none}
+    .msg.ok{display:block;background:#e8f5e9;border:1px solid #4caf50;color:#2e7d32}
+    .msg.err{display:block;background:#ffebee;border:1px solid #f44336;color:#c62828}
+    .muted{color:#999}
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .link{color:var(--secondary);text-decoration:none;font-size:14px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="topbar">
+      <h1>구독 관리</h1>
+      <a class="link" href="{{ url_for('index') }}">← 돌아가기</a>
+    </div>
+    {% if not username %}
+      <p class="sub">로그인이 필요합니다. <a class="link" href="{{ url_for('login') }}">로그인</a></p>
+    {% else %}
+      <p class="sub"><strong>{{ username }}</strong>님의 구독 키워드와 발송 시간을 설정하세요.</p>
+    {% endif %}
+
+    <!-- 안전 부트스트랩 JSON -->
+    <script id="BOOT" type="application/json">
+      {{ {"username": username or "", "userinfo": userinfo or {}} | tojson }}
+    </script>
+
+    <form id="form">
+      <!-- 발송 시간 -->
+      <div class="section">
+        <h3>뉴스 발송 시간 (HH:MM)</h3>
+        <div class="row">
+          <input id="deliveryTime" type="time" step="60" />
+        </div>
+      </div>
+
+      <!-- 현재 키워드(칩) -->
+      <div class="section">
+        <h3>현재 구독 키워드</h3>
+        <div id="chips" class="chips">
+          <span class="muted">(자유 키워드를 추가하거나 아래 기본 키워드를 선택하세요)</span>
+        </div>
+      </div>
+
+      <!-- 기본 키워드 -->
+      <div class="section">
+        <h3>기본 키워드 선택/해제</h3>
+        <div class="preset">
+          <input id="k_ai"      type="checkbox" value="AI"><label for="k_ai">AI</label>
+          <input id="k_tech"    type="checkbox" value="기술"><label for="k_tech">기술</label>
+          <input id="k_stock"   type="checkbox" value="주식"><label for="k_stock">주식</label>
+          <input id="k_crypto"  type="checkbox" value="암호화폐"><label for="k_crypto">암호화폐</label>
+          <input id="k_economy" type="checkbox" value="경제"><label for="k_economy">경제</label>
+          <input id="k_sports"  type="checkbox" value="스포츠"><label for="k_sports">스포츠</label>
+          <input id="k_it"      type="checkbox" value="IT"><label for="k_it">IT</label>
+        </div>
+      </div>
+
+      <!-- 자유 키워드 -->
+      <div class="section">
+        <h3>자유 키워드 추가 (최대 5개)</h3>
+        <div class="row">
+          <input id="customInput" type="text" placeholder="엔터로 추가" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="submitBtn" class="btn" type="submit">구독 설정 저장</button>
+        <div id="msg" class="msg"></div>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // --- 부트스트랩 데이터 ---
+    const BOOT = JSON.parse(document.getElementById('BOOT').textContent || "{}");
+    const USERNAME = BOOT.username || "";
+    const USERINFO = BOOT.userinfo || {};
+    const START_KEYWORDS = Array.isArray(USERINFO.keywords) ? USERINFO.keywords : [];
+    const START_TIME = USERINFO.delivery_time || "09:00";
+
+    // --- 엘리먼트 ---
+    const chipsEl = document.getElementById('chips');
+    const customInput = document.getElementById('customInput');
+    const presetBoxes = Array.from(document.querySelectorAll('.preset input[type="checkbox"]'));
+    const deliveryTime = document.getElementById('deliveryTime');
+    const form = document.getElementById('form');
+    const submitBtn = document.getElementById('submitBtn');
+    const msg = document.getElementById('msg');
+
+    // --- 상태 ---
+    const MAX_TOTAL = 5; // 전체 키워드 최대개수
+    let keywords = [...START_KEYWORDS];
+
+    // --- 초기화 ---
+    deliveryTime.value = START_TIME;
+    // 프리셋 체크 상태 반영
+    presetBoxes.forEach(cb => cb.checked = keywords.includes(cb.value));
+    renderChips();
+
+    // --- 유틸 ---
+    function renderChips() {
+      chipsEl.innerHTML = "";
+      if (keywords.length === 0) {
+        const span = document.createElement('span');
+        span.className = "muted";
+        span.textContent = "(자유 키워드를 추가하거나 아래 기본 키워드를 선택하세요)";
+        chipsEl.appendChild(span);
+        return;
+      }
+      keywords.forEach((kw, idx) => {
+        const chip = document.createElement('span');
+        chip.className = "chip";
+        chip.textContent = kw;
+        const x = document.createElement('button');
+        x.type = "button";
+        x.textContent = "✕";
+        x.title = "제거";
+        x.onclick = () => {
+          keywords.splice(idx, 1);
+          // 프리셋도 함께 해제
+          const p = presetBoxes.find(b => b.value === kw);
+          if (p) p.checked = false;
+          renderChips();
+        };
+        chip.appendChild(x);
+        chipsEl.appendChild(chip);
+      });
+    }
+
+    function showMsg(text, ok=false) {
+      msg.className = "msg " + (ok ? "ok" : "err");
+      msg.textContent = text;
+      msg.style.display = "block";
+      setTimeout(() => msg.style.display = "none", 5000);
+    }
+
+    // --- 이벤트: 프리셋 토글 ---
+    presetBoxes.forEach(cb => {
+      cb.addEventListener('change', () => {
+        const exists = keywords.includes(cb.value);
+        if (cb.checked) {
+          if (!exists) {
+            if (keywords.length >= MAX_TOTAL) {
+              cb.checked = false;
+              return showMsg(`키워드는 최대 ${MAX_TOTAL}개까지 가능합니다.`);
+            }
+            keywords.push(cb.value);
+          }
+        } else {
+          if (exists) keywords = keywords.filter(k => k !== cb.value);
+        }
+        renderChips();
+      });
+    });
+
+    // --- 이벤트: 자유 키워드 입력 (Enter) ---
+    customInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const v = customInput.value.trim();
+        if (!v) return showMsg("키워드를 입력해 주세요.");
+        if (keywords.includes(v)) return showMsg(`이미 추가된 키워드입니다: ${v}`);
+        if (keywords.length >= MAX_TOTAL) return showMsg(`키워드는 최대 ${MAX_TOTAL}개까지 가능합니다.`);
+        keywords.push(v);
+        customInput.value = "";
+        renderChips();
+      }
+    });
+
+    // --- 제출: /update_keywords ---
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!USERNAME) {
+        return showMsg("로그인이 필요합니다. 우측 상단 '로그인'으로 이동해 주세요.");
+      }
+      if (keywords.length === 0) {
+        return showMsg("최소 1개 이상의 키워드를 선택하거나 입력해 주세요.");
+      }
+      const hhmm = (deliveryTime.value || "").trim();
+      submitBtn.disabled = true; submitBtn.textContent = "저장 중...";
+
+      try {
+        const res = await fetch('/update_keywords', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ keywords, delivery_time: hhmm })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          showMsg("구독 설정이 저장되었습니다!", true);
+        } else {
+          showMsg(data.message || "업데이트 실패");
+        }
+      } catch (err) {
+        showMsg("네트워크 오류가 발생했습니다.");
+      } finally {
+        submitBtn.disabled = false; submitBtn.textContent = "구독 설정 저장";
+      }
+    });
+  </script>
+</body>
+</html>

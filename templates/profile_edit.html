@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>회원 정보 수정</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 폰트 설정 */
+        body { font-family: "Inter", sans-serif; }
+        /* 커스텀 모달 스타일 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 24px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<!-- 배경색을 연보라색 (bg-violet-50)으로 변경 -->
+<body class="bg-violet-50 flex flex-col items-center justify-center min-h-screen p-4">
+    
+    <!-- 뒤로가기 버튼 -->
+    <div class="absolute top-4 left-4">
+        <!-- 강조 색상을 violet-600으로 변경 -->
+        <a href="{{ url_for('index') }}" class="text-violet-600 hover:text-violet-800 font-medium flex items-center">
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+            메인 페이지로
+        </a>
+    </div>
+
+    <div class="w-full max-w-lg bg-white p-8 rounded-xl shadow-2xl border border-gray-100">
+        <h1 class="text-3xl font-extrabold text-gray-900 mb-6 text-center">회원 정보 수정</h1>
+        <p class="text-sm text-gray-500 mb-6 text-center">수정할 정보를 입력하고 현재 비밀번호로 인증하세요.</p>
+
+        <form id="profileEditForm" class="space-y-4">
+            
+            <!-- 인라인 메시지 컨테이너 (스크린샷 디자인 반영: 붉은색 경고 박스) -->
+            <div id="inline-message-container" class="hidden p-3 rounded-lg border border-red-300 bg-red-50 text-red-700 text-sm font-medium transition duration-300 flex items-center">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <span id="inline-message-text"></span>
+            </div>
+
+            <!-- 이름 -->
+            <div>
+                <label for="name" class="block text-sm font-medium text-gray-700">이름</label>
+                <!-- 속성을 한 줄로 정리하여 렌더링 오류 방지 -->
+                <input type="text" id="name" name="name" value="{{ user.name if user.name else '' }}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-violet-500 focus:border-violet-500 sm:text-sm">
+            </div>
+
+            <!-- 아이디 (수정 불가) -->
+            <div>
+                <label for="username" class="block text-sm font-medium text-gray-700">아이디</label>
+                <!-- 속성을 한 줄로 정리하고 disabled 유지 -->
+                <input type="text" id="username" name="username" value="{{ user.username }}" disabled class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm bg-gray-100 cursor-not-allowed sm:text-sm">
+            </div>
+
+            <!-- 이메일 -->
+            <div>
+                <label for="email" class="block text-sm font-medium text-gray-700">이메일 (ID key)</label>
+                <!-- 속성을 한 줄로 정리 -->
+                <input type="email" id="email" name="email" value="{{ user.email }}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-violet-500 focus:border-violet-500 sm:text-sm">
+            </div>
+
+            <!-- 전화번호 -->
+            <div>
+                <label for="phone" class="block text-sm font-medium text-gray-700">전화번호</label>
+                <!-- 속성을 한 줄로 정리 -->
+                <input type="tel" id="phone" name="phone" value="{{ user.phone if user.phone else '' }}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-violet-500 focus:border-violet-500 sm:text-sm">
+            </div>
+            
+            <div class="pt-4 border-t border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-800 mb-3">비밀번호 변경 및 인증</h2>
+
+                <!-- 새 비밀번호 -->
+                <div>
+                    <label for="new_password" class="block text-sm font-medium text-gray-700">새 비밀번호 (변경 시 입력)</label>
+                    <!-- 속성을 한 줄로 정리 -->
+                    <input type="password" id="new_password" name="new_password" placeholder="새 비밀번호" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-violet-500 focus:border-violet-500 sm:text-sm">
+                </div>
+                
+                <!-- 현재 비밀번호 (인증 필수) -->
+                <div>
+                    <!-- 현재 비밀번호 라벨은 그대로 빨간색 유지 (필수 입력 강조) -->
+                    <label for="current_password" class="block text-sm font-medium text-red-600">현재 비밀번호 <span class="text-xs text-gray-500">(필수)</span></label>
+                    <!-- 속성을 한 줄로 정리 -->
+                    <input type="password" id="current_password" name="current_password" required placeholder="현재 비밀번호를 입력하세요" class="mt-1 block w-full px-3 py-2 border border-red-300 rounded-lg shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm">
+                </div>
+            </div>
+
+            <!-- 정보 저장 버튼 (HTML 주석 제거 및 한 줄로 정리하여 렌더링 오류 방지) -->
+            <button type="submit"
+                    class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-md text-sm font-medium text-white bg-violet-600 hover:bg-violet-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-violet-500 transition duration-150 ease-in-out">
+                정보 저장
+            </button>
+        </form>
+    </div>
+
+    <!-- 커스텀 모달 (결과 메시지) - ID를 메인 페이지와 동일하게 'status-modal'로 변경 -->
+    <div id="status-modal" class="modal">
+        <div class="modal-content">
+            <!-- ID를 메인 페이지와 동일하게 'modal-title'로 변경 -->
+            <h2 id="modal-title" class="text-xl font-bold mb-3 text-gray-900"></h2>
+            <!-- ID를 메인 페이지와 동일하게 'modal-message'로 변경 -->
+            <p id="modal-message" class="mb-4 text-gray-600"></p>
+            <!-- 모달 푸터 영역 추가 (버튼이 여기에 동적으로 들어감) -->
+            <div id="modal-footer">
+                <!-- 초기 버튼 (스크립트에서 대체됨) -->
+                <button onclick="document.getElementById('status-modal').style.display = 'none'" 
+                        class="w-full py-2 px-4 border border-transparent rounded-lg text-sm font-medium text-white bg-violet-600 hover:bg-violet-700 focus:outline-none transition duration-150 ease-in-out">
+                    확인
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ----------------------------------------------------------------------
+        // 1. 공통 상태 모달 표시 함수 (showModal -> showStatusModal로 이름 변경)
+        // ----------------------------------------------------------------------
+        function showStatusModal(title, message, type, redirectUrl = null) {
+            const statusModal = document.getElementById('status-modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalMessage = document.getElementById('modal-message');
+            const modalFooter = document.getElementById('modal-footer');
+            
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            
+            modalTitle.classList.remove('text-red-600', 'text-green-600', 'text-gray-900');
+            
+            let buttonHtml = '';
+            // 성공/기본 버튼 색상을 violet-600으로 변경
+            let buttonClass = 'bg-violet-600 hover:bg-violet-700';
+            let closeAction = () => { statusModal.style.display = 'none'; };
+
+            if (type === 'success') {
+                modalTitle.classList.add('text-green-600');
+                // 성공 버튼 색상을 violet-600으로 변경
+                buttonClass = 'bg-violet-600 hover:bg-violet-700'; 
+                
+                if (redirectUrl) {
+                     closeAction = () => { window.location.href = redirectUrl; };
+                } else {
+                     closeAction = () => { 
+                        statusModal.style.display = 'none';
+                        window.location.reload(); // 성공 시 페이지 새로고침하여 최신 정보 반영
+                    };
+                }
+
+            } else if (type === 'error' || type === 'alert-red') {
+                modalTitle.classList.add('text-red-600');
+                // 오류 버튼 색상은 그대로 red 유지
+                buttonClass = 'bg-red-600 hover:bg-red-700';
+                closeAction = () => { statusModal.style.display = 'none'; };
+            } else {
+                modalTitle.classList.add('text-gray-900');
+                // 기본 버튼 색상을 violet-600으로 변경
+                buttonClass = 'bg-violet-600 hover:bg-violet-700';
+                closeAction = () => { statusModal.style.display = 'none'; };
+            }
+            
+            buttonHtml = `
+                <button id="dynamic-modal-close-button" 
+                        class="w-full py-2 px-4 border border-transparent rounded-lg text-sm font-medium text-white ${buttonClass} focus:outline-none transition duration-150 ease-in-out">
+                    ${type === 'error' ? '확인' : '닫기'}
+                </button>`;
+                
+            modalFooter.innerHTML = buttonHtml;
+            document.getElementById('dynamic-modal-close-button').onclick = closeAction;
+            statusModal.style.display = 'flex';
+        }
+
+        // ----------------------------------------------------------------------
+        // 2. 인라인 메시지 표시 함수 (스크린샷 디자인 반영)
+        // ----------------------------------------------------------------------
+        function showInlineMessage(message, type = 'error') {
+            const container = document.getElementById('inline-message-container');
+            const textSpan = document.getElementById('inline-message-text');
+            
+            container.classList.add('hidden'); // 기본적으로 숨김
+            
+            if (message) {
+                textSpan.textContent = message;
+                
+                // Tailwind 클래스 정리
+                container.classList.remove('hidden', 'bg-red-50', 'border-red-300', 'text-red-700', 'bg-green-50', 'border-green-300', 'text-green-700');
+                
+                if (type === 'error') {
+                    // 붉은색 오류 스타일 (스크린샷 반영)
+                    container.classList.add('bg-red-50', 'border-red-300', 'text-red-700');
+                } else if (type === 'success') {
+                    // 녹색 성공 스타일 (선택적)
+                    container.classList.add('bg-green-50', 'border-green-300', 'text-green-700');
+                }
+                
+                container.classList.remove('hidden');
+            }
+        }
+        
+        // 모달 외부 클릭 시 닫기
+        document.getElementById('status-modal').addEventListener('click', function(event) {
+            if (event.target === this) {
+                this.style.display = 'none';
+            }
+        });
+
+        // ----------------------------------------------------------------------
+        // 3. 폼 제출 핸들러 수정
+        // ----------------------------------------------------------------------
+        document.getElementById('profileEditForm').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            
+            // 제출 시 이전 인라인 메시지 숨기기
+            showInlineMessage(null);
+
+            const form = event.target;
+            
+            // 폼 데이터를 JSON 객체로 수집
+            const data = {
+                name: form.name.value,
+                email: form.email.value,
+                phone: form.phone.value,
+                new_password: form.new_password.value,
+                current_password: form.current_password.value
+            };
+
+            try {
+                const response = await fetch('/update_profile', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                
+                if (response.status !== 200 || result.status === 'error') {
+                    
+                    const message = result.message || "알 수 없는 오류가 발생했습니다.";
+
+                    // '현재 비밀번호 불일치' 같은 단순 인증 오류는 인라인으로 표시
+                    if (response.status === 401 || (result.status === 'error' && message.includes('비밀번호'))) {
+                         showInlineMessage(message, 'error');
+                         // 현재 비밀번호 필드에 포커스 주기
+                         form.current_password.focus();
+                    } else {
+                        // 기타 심각한 서버 오류나 네트워크 오류는 모달로 표시
+                        showStatusModal(
+                            "오류 발생", 
+                            message, 
+                            'error'
+                        );
+                    }
+                } else {
+                    // 성공 처리
+                    const successMessage = result.message || "회원 정보가 성공적으로 업데이트되었습니다.";
+                    
+                    if (data.new_password) {
+                        // 비밀번호 변경 시 로그아웃 후 로그인 페이지로 리다이렉션 유도
+                        showStatusModal(
+                            "수정 완료 및 재인증", 
+                            successMessage + " 안전을 위해 다시 로그인해주세요.", 
+                            'success', 
+                            "{{ url_for('logout') }}" // 로그아웃 URL
+                        );
+                    } else {
+                        // 정보만 변경 시 새로고침 (showStatusModal 내부에서 처리)
+                        showStatusModal(
+                            "수정 완료", 
+                            successMessage, 
+                            'success'
+                        );
+                    }
+                    
+                    // 성공 시 비밀번호 필드 초기화 (보안 강화)
+                    form.new_password.value = '';
+                    form.current_password.value = '';
+                }
+
+            } catch (error) {
+                // 네트워크 오류 처리 및 디버깅 로그 추가
+                console.error("Fetch/Network Error:", error);
+                showStatusModal(
+                    "네트워크 오류", 
+                    "서버와 통신하는 도중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요. 자세한 내용은 콘솔(F12)을 확인하세요.", 
+                    'error'
+                );
+            }
+        });
+        
+    </script>
+</body>
+</html>

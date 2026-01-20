@@ -1,0 +1,475 @@
+/*
+    AI News Subscription - Light & Clear Theme (Final Consolidated Version)
+    맑고 연한 보라색 테마 + 왼쪽 로고/오른쪽 로그인 버튼 레이아웃 적용
+*/
+
+/* 1. CSS 변수 설정 (색상 팔레트) */
+:root {
+    /* 보라색 계열 (액센트) */
+    --color-primary: #8a73f8;       /* 밝은 보라색 (액센트, 버튼) */
+    --color-primary-light: #f5f3ff;  /* 아주 연한 보라색 (카드 배경, 칩 배경) */
+    --color-primary-dark: #6e55c3;   /* 약간 진한 보라색 (헤더 배경) */
+
+    /* 기본 색상 및 텍스트 */
+    --color-white: #ffffff;
+    --color-light-gray: #f9f9fb;     /* 전체 배경색 (아주 연한 회색) */
+    --color-medium-gray: #d0d0d8;    /* 경계선, 플레이스홀더 */
+    --color-dark-gray: #4a4a4a;      /* 본문 텍스트 색상 */
+    --color-text-light: #8e8e9e;     /* 부제목, 설명 텍스트 */
+    
+    /* 피드백 색상 */
+    --color-success: #4caf50;
+    --color-error: #f44336;
+    
+    /* 그림자 설정 (부드럽게) */
+    --shadow-light: 0 8px 16px rgba(0, 0, 0, 0.08); 
+    --shadow-card: 0 4px 10px rgba(0, 0, 0, 0.06); 
+}
+
+/* 2. 전역 스타일 및 타이포그래피 */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    /* 폰트는 Noto Sans KR이 로드되었을 경우 적용됩니다. */
+    font-family: 'Noto Sans KR', sans-serif;
+}
+
+body {
+    background-color: var(--color-light-gray);
+    color: var(--color-dark-gray);
+    line-height: 1.6;
+    min-height: 100vh;
+}
+
+a {
+    text-decoration: none;
+    color: var(--color-primary);
+}
+
+/* ---------------------------------------------------- */
+/* 3. 레이아웃 (Header, Main Container) */
+/* ---------------------------------------------------- */
+.header {
+    background-color: var(--color-primary-dark);
+    color: var(--color-white);
+    padding: 0; 
+    box-shadow: var(--shadow-light);
+}
+
+.nav-container {
+    max-width: 1200px; 
+    margin: 0 auto;
+    padding: 15px 20px; 
+    
+    display: flex;
+    justify-content: space-between; 
+    align-items: center;
+}
+
+.logo {
+    font-weight: 700;
+    font-size: 1.8rem;
+    margin: 0; 
+}
+
+.header-menu {
+    display: flex;
+    align-items: center;
+}
+
+/* 로그인 버튼 스타일 */
+.login-btn {
+    background-color: var(--color-white);
+    color: var(--color-dark-gray);
+    border: none;
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.login-btn:hover {
+    background-color: #f0f0f0;
+    color: var(--color-primary-dark);
+}
+
+.container {
+    max-width: 1200px;
+    margin: 40px auto;
+    padding: 0 20px;
+    display: grid;
+    /* 메인 검색 2fr, 구독 1fr 배치 */
+    grid-template-columns: 2fr 1fr; 
+    gap: 30px;
+}
+
+/* 모바일 반응형 (1단 레이아웃) */
+@media (max-width: 768px) {
+    .container {
+        grid-template-columns: 1fr;
+        margin: 20px auto;
+    }
+}
+
+/* ---------------------------------------------------- */
+/* 4. 카드 컴포넌트 */
+/* ---------------------------------------------------- */
+.card {
+    background-color: var(--color-white);
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: var(--shadow-card); 
+    height: fit-content;
+}
+
+.card-title {
+    font-size: 1.5rem;
+    font-weight: 700; 
+    margin-bottom: 25px;
+    color: var(--color-dark-gray);
+    position: relative;
+    padding-bottom: 15px;
+}
+
+.card-title::after { 
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 60px; 
+    height: 3px;
+    background-color: var(--color-primary);
+    border-radius: 2px;
+}
+
+.search-section {
+    grid-column: span 1;
+}
+
+.subscribe-section {
+    grid-column: span 1;
+}
+
+.results-section {
+    grid-column: 1 / -1; /* 검색 결과는 전체 너비 사용 */
+}
+
+/* ---------------------------------------------------- */
+/* 5. 폼 요소 스타일링 */
+/* ---------------------------------------------------- */
+.keyword-input-group { 
+    display: flex; 
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 15px; 
+}
+
+.form-group {
+    display: flex;
+    margin-bottom: 15px;
+}
+
+.input-field, #keyword-input {
+    flex-grow: 1;
+    padding: 14px 18px; 
+    border: 1px solid var(--color-medium-gray);
+    border-radius: 10px; 
+    font-size: 1rem;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    background-color: var(--color-white);
+    color: var(--color-dark-gray);
+}
+
+.input-field::placeholder, #keyword-input::placeholder {
+    color: var(--color-text-light); 
+}
+
+.input-field:focus, #keyword-input:focus {
+    border-color: var(--color-primary);
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(138, 115, 248, 0.2); 
+}
+
+/* 아이콘 버튼 (키워드 추가) */
+.icon-btn {
+    background-color: var(--color-primary);
+    color: var(--color-white);
+    border: none;
+    border-radius: 10px; 
+    width: 48px; 
+    height: 48px; 
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.3s, transform 0.2s;
+}
+
+.icon-btn:hover {
+    background-color: var(--color-primary-dark);
+    transform: translateY(-2px); 
+}
+
+/* ---------------------------------------------------- */
+/* 6. 버튼 스타일링 */
+/* ---------------------------------------------------- */
+.primary-btn, .secondary-btn {
+    padding: 14px 28px; 
+    border: none;
+    border-radius: 10px; 
+    font-size: 1.05rem; 
+    font-weight: 600; 
+    cursor: pointer;
+    transition: all 0.3s;
+    width: 100%;
+    margin-top: 15px;
+}
+
+.primary-btn {
+    background-color: var(--color-primary);
+    color: var(--color-white);
+    box-shadow: 0 4px 8px rgba(138, 115, 248, 0.3); 
+}
+
+.primary-btn:hover:not(:disabled) {
+    background-color: var(--color-primary-dark);
+    box-shadow: 0 6px 12px rgba(138, 115, 248, 0.4);
+    transform: translateY(-2px);
+}
+
+.secondary-btn {
+    background-color: var(--color-primary-light);
+    color: var(--color-primary); 
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08); 
+}
+
+.secondary-btn:hover:not(:disabled) {
+    background-color: #e6e2fd; /* hover 시 약간 더 진하게 */
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+    transform: translateY(-2px);
+}
+
+.primary-btn:disabled, .secondary-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}
+
+/* ---------------------------------------------------- */
+/* 7. 키워드 칩 스타일 */
+/* ---------------------------------------------------- */
+.keyword-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px; 
+    margin-bottom: 20px;
+    min-height: 35px;
+    align-items: center;
+}
+
+.keyword-chip {
+    background-color: var(--color-primary-light); 
+    color: var(--color-primary); 
+    padding: 8px 15px; 
+    border-radius: 20px;
+    font-size: 0.95rem; 
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px; 
+    transition: background-color 0.2s;
+}
+
+.keyword-chip .remove-btn {
+    background: none;
+    border: none;
+    color: var(--color-primary); 
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1; 
+    transition: color 0.2s;
+}
+
+.keyword-chip .remove-btn:hover {
+    color: var(--color-primary-dark);
+}
+
+/* ---------------------------------------------------- */
+/* 8. 메시지 및 결과 스타일 */
+/* ---------------------------------------------------- */
+.message-text {
+    margin-top: 15px;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    text-align: center;
+    background-color: #f0f0f5; 
+    color: var(--color-text-light); 
+}
+
+.message-text.error {
+    background-color: #ffebee; 
+    color: var(--color-error);
+    font-weight: 500;
+}
+
+.message-text.success {
+    background-color: #e8f5e9; 
+    color: var(--color-success);
+    font-weight: 500;
+}
+
+/* 안내 문구 (PlaceHolder) 스타일 - 이전 요청 반영 */
+.message-placeholder {
+    color: var(--color-medium-gray); 
+    font-style: italic;
+    text-align: left; /* 중앙 정렬 대신 왼쪽 정렬 */
+    background: none; /* 배경 제거 */
+    padding: 0; /* 패딩 제거 */
+    margin-top: 0;
+}
+
+
+/* ---------------------------------------------------- */
+/* 9. 뉴스 결과 그리드 및 아이템 */
+/* ---------------------------------------------------- */
+.results-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 18px; 
+    margin-top: 25px;
+}
+
+.keyword-results-header {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin: 20px 0 10px 0;
+    color: var(--color-dark-gray);
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--color-medium-gray); 
+}
+
+.keyword-tag {
+    color: var(--color-primary);
+    font-weight: 700;
+    margin-right: 8px;
+}
+
+.article-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #f0f0f5; 
+    transition: background-color 0.2s, transform 0.2s;
+}
+
+.article-item:hover {
+    background-color: #fcfcfc;
+    transform: translateX(5px); 
+}
+
+.article-title {
+    flex-grow: 1;
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: var(--color-dark-gray);
+    margin-right: 15px;
+}
+
+.article-item:hover .article-title {
+    color: var(--color-primary);
+}
+
+.link-icon {
+    font-size: 1.3rem;
+    color: var(--color-medium-gray);
+    transition: color 0.3s;
+}
+
+.article-item:hover .link-icon {
+    color: var(--color-primary);
+}
+
+.no-result-text {
+    font-style: italic;
+    color: var(--color-text-light);
+    padding: 10px 0;
+}
+
+/* ---------------------------------------------------- */
+/* 10. 체크박스 디자인 (사용자 제공 코드 기반) */
+/* ---------------------------------------------------- */
+.keyword-checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px 25px; 
+    margin-bottom: 25px;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-size: 1rem;
+    color: var(--color-dark-gray);
+    position: relative;
+    padding-left: 30px; 
+    font-weight: 500;
+    transition: color 0.2s;
+}
+
+.checkbox-label:hover {
+    color: var(--color-primary-dark);
+}
+
+.checkbox-label input[type="checkbox"] {
+    opacity: 0;
+    position: absolute;
+    left: 0;
+    cursor: pointer;
+}
+
+.checkbox-label::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 22px; 
+    height: 22px; 
+    border: 2px solid var(--color-medium-gray);
+    border-radius: 7px; 
+    background-color: var(--color-white);
+    transition: all 0.2s;
+}
+
+.checkbox-label input[type="checkbox"]:checked::before {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.checkbox-label::after {
+    content: '✔'; 
+    position: absolute;
+    left: 4px; 
+    top: 50%;
+    transform: translateY(-50%) scale(0);
+    font-size: 15px; 
+    color: var(--color-white);
+    transition: transform 0.2s;
+}
+
+.checkbox-label input[type="checkbox"]:checked::after {
+    transform: translateY(-50%) scale(1);
+}
+
+.description {
+    font-size: 1rem;
+    color: var(--color-text-light);
+    margin-bottom: 25px;
+}

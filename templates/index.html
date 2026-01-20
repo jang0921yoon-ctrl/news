@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>뉴스 구독 서비스</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", Arial, sans-serif; }
+    .modal{display:none;position:fixed;z-index:1000;left:0;top:0;width:100%;height:100%;overflow:auto;background-color:rgba(0,0,0,.4);justify-content:center;align-items:center}
+    .modal-content{background:#fff;margin:15% auto;padding:24px;border-radius:12px;width:90%;max-width:400px;box-shadow:0 4px 6px rgba(0,0,0,.1)}
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  <!-- Header -->
+  <header class="bg-indigo-700 shadow-lg p-6 mb-8 flex flex-col sm:flex-row justify-between items-center text-white">
+    <h1 class="text-3xl font-extrabold mb-4 sm:mb-0">Today's Keyword News</h1>
+    <div class="flex items-center space-x-3">
+      {% if username %}
+        <span class="text-white font-medium">환영합니다, <span class="text-indigo-200 font-bold">{{ username }}</span>님!</span>
+        <a href="{{ url_for('keyword_management') }}" class="py-1 px-3 bg-indigo-500 text-white text-sm font-medium rounded-lg hover:bg-indigo-600 transition duration-150 border border-white/50">구독 관리</a>
+        <a href="{{ url_for('profile_edit') }}" class="py-1 px-3 bg-indigo-500 text-white text-sm font-medium rounded-lg hover:bg-indigo-600 transition duration-150 border border-white/50">정보 수정</a>
+        <a href="{{ url_for('logout') }}" class="py-1 px-3 bg-white text-indigo-700 text-sm font-medium rounded-lg hover:bg-gray-100 transition duration-150 shadow">로그아웃</a>
+      {% else %}
+        <a href="{{ url_for('login') }}" class="py-1 px-3 bg-white text-indigo-700 text-sm font-medium rounded-lg hover:bg-gray-100 transition duration-150">로그인</a>
+        <a href="{{ url_for('signup') }}" class="py-1 px-3 bg-indigo-500 text-white text-sm font-medium rounded-lg hover:bg-indigo-600 transition duration-150 border border-white/50">회원가입</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="grid grid-cols-1 lg:grid-cols-3 gap-8 p-4 sm:p-8 pt-0">
+    <!-- Left: Search & Keyword management -->
+    <section class="lg:col-span-1 bg-white p-6 rounded-xl shadow-lg h-fit">
+      <h2 class="text-xl font-semibold text-gray-800 mb-4 border-b pb-2">오늘의 뉴스 검색</h2>
+
+      <!-- Preset keywords -->
+      <div class="flex flex-wrap gap-4 mb-4 text-sm">
+        {% for k in ["연예","주식","경제","스포츠","IT","인공지능"] %}
+        <label class="inline-flex items-center">
+          <input type="checkbox" name="preset-keyword" value="{{k}}" class="form-checkbox text-indigo-600 rounded">
+          <span class="ml-2">{{k}}</span>
+        </label>
+        {% endfor %}
+      </div>
+
+      <!-- Custom keyword input -->
+      <div class="flex space-x-2 mb-2">
+        <input type="text" id="keyword-input" placeholder="#새 키워드 입력 후 추가 (최대 5개)"
+               class="flex-grow px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 text-sm">
+        <button id="add-keyword-button" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition duration-150">추가</button>
+      </div>
+
+      <p id="keyword-error" class="text-red-500 text-xs mt-1 hidden">키워드는 5개까지만 등록 가능합니다.</p>
+
+      <!-- Selected keywords -->
+      <div id="keyword-display" class="mb-4 min-h-[40px] p-2 text-sm text-gray-500 border border-dashed rounded-lg">선택된 키워드가 여기에 표시됩니다.</div>
+
+      <!-- Buttons -->
+      <div class="flex space-x-4 mt-4">
+        <button id="search-news-button" class="flex-grow py-3 bg-indigo-500 text-white rounded-lg font-semibold hover:bg-indigo-600 transition duration-150 shadow-md">선택 키워드 뉴스 검색</button>
+        <button id="subscribe-keywords-button" class="flex-grow py-3 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700 transition duration-150 shadow-md">키워드 구독하기</button>
+      </div>
+
+      <!-- Current subscription (if logged in) -->
+      {% if userinfo %}
+      <div class="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+        <h3 class="text-md font-semibold text-gray-700 mb-2">나의 현재 구독 키워드</h3>
+        <p id="current-subscription" class="text-sm text-gray-600">{{ userinfo.keywords|join(', ') if userinfo.keywords else '등록된 구독 키워드가 없습니다.' }}</p>
+        <p class="text-xs text-gray-500 mt-2">구독 키워드를 변경하려면 위에서 키워드를 추가하고 '키워드 구독하기'를 눌러주세요.</p>
+      </div>
+      {% endif %}
+
+      <!-- Modal -->
+      <div id="status-modal" class="modal">
+        <div class="modal-content">
+          <h2 id="modal-title" class="text-xl font-bold mb-3 text-gray-900"></h2>
+          <p id="modal-message" class="mb-4 text-gray-600"></p>
+          <div id="modal-footer">
+            <button onclick="document.getElementById('status-modal').style.display='none'" class="w-full py-2 px-4 rounded-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700">닫기</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: News results -->
+    <section class="lg:col-span-2 bg-white p-6 rounded-xl shadow-lg">
+      <h2 class="text-xl font-semibold text-gray-800 mb-4 border-b pb-2">검색 결과</h2>
+      <div id="news-results" class="space-y-6">
+        <p id="initial-message" class="text-gray-500 text-center py-10">키워드를 선택하거나 입력하고 '선택 키워드 뉴스 검색' 버튼을 눌러보세요.</p>
+      </div>
+
+      <div id="loading-spinner" class="hidden text-center py-10">
+        <svg class="animate-spin h-8 w-8 text-indigo-600 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <p class="mt-2 text-indigo-600 font-medium">최신 뉴스를 가져오는 중...</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ---------------------------
+       안전한 템플릿 데이터 주입 블록
+       (VSCode의 Jinja 파싱 경고 & JS 이스케이프 문제 회피)
+       --------------------------- -->
+  <script id="boot" type="application/json">
+  {{ {
+    "USERNAME": username|default(''),
+    "USER_KEYWORDS": (userinfo and userinfo.keywords) or [],
+    "URL_LOGIN": url_for('login')
+  } | tojson }}
+  </script>
+
+  <script>
+    // JSON으로 안전하게 주입된 값 읽기
+    const BOOT = JSON.parse(document.getElementById('boot').textContent);
+    const USERNAME = BOOT.USERNAME || "";
+    const USER_KEYWORDS = Array.isArray(BOOT.USER_KEYWORDS) ? BOOT.USER_KEYWORDS : [];
+    const URL_LOGIN = BOOT.URL_LOGIN || "/login";
+  </script>
+
+  <!-- Main page script -->
+  <script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // DOM
+    const keywordInput = document.getElementById('keyword-input');
+    const addKeywordButton = document.getElementById('add-keyword-button');
+    const searchNewsButton = document.getElementById('search-news-button');
+    const subscribeKeywordsButton = document.getElementById('subscribe-keywords-button');
+    const presetCheckboxes = document.querySelectorAll('input[name="preset-keyword"]');
+    const keywordDisplayDiv = document.getElementById('keyword-display');
+    const keywordError = document.getElementById('keyword-error');
+    const newsResultsDiv = document.getElementById('news-results');
+    const loadingSpinner = document.getElementById('loading-spinner');
+    const initialMessage = document.getElementById('initial-message');
+    const statusModal = document.getElementById('status-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalMessage = document.getElementById('modal-message');
+    const modalFooter = document.getElementById('modal-footer');
+
+    // State
+    let userKeywords = Array.isArray(USER_KEYWORDS) ? [...USER_KEYWORDS] : [];
+    let selectedKeywords = USERNAME ? [...userKeywords] : [];
+
+    // Update display
+    function updateKeywordsDisplay() {
+      if (selectedKeywords.length === 0) {
+        keywordDisplayDiv.textContent = '선택된 키워드가 여기에 표시됩니다.';
+        keywordDisplayDiv.classList.add('text-gray-500');
+        return;
+      }
+      keywordDisplayDiv.classList.remove('text-gray-500');
+      keywordDisplayDiv.innerHTML = '';
+      selectedKeywords.forEach(keyword => {
+        const tagHtml = `
+          <span class="keyword-tag flex items-center bg-indigo-200 text-indigo-800 text-sm font-medium px-3 py-1 rounded-full mr-2 mb-2">
+            ${keyword}
+            <button type="button" class="remove-keyword ml-2 text-indigo-700 hover:text-indigo-900 leading-none" data-keyword="${keyword}" onclick="removeKeyword(this)">&times;</button>
+          </span>`;
+        keywordDisplayDiv.insertAdjacentHTML('beforeend', tagHtml);
+      });
+
+      if (selectedKeywords.length >= 5) {
+        keywordError.classList.remove('hidden');
+        keywordInput.disabled = true;
+        addKeywordButton.disabled = true;
+      } else {
+        keywordError.classList.add('hidden');
+        keywordInput.disabled = false;
+        addKeywordButton.disabled = false;
+      }
+    }
+
+    // Exposed removal (used by inline onclick)
+    window.removeKeyword = function(buttonElement) {
+      const keyword = buttonElement.getAttribute('data-keyword');
+      selectedKeywords = selectedKeywords.filter(k => k !== keyword);
+      presetCheckboxes.forEach(cb => { if (cb.value === keyword) cb.checked = false; });
+      updateKeywordsDisplay();
+    };
+
+    // Add custom keyword
+    addKeywordButton.addEventListener('click', () => {
+      const keyword = keywordInput.value.trim();
+      if (!keyword) return;
+      if (selectedKeywords.includes(keyword)) return showModal('키워드 중복', `"${keyword}"는 이미 등록된 키워드입니다.`, 'alert');
+      if (selectedKeywords.length >= 5) return showModal('등록 불가', '키워드는 최대 5개까지만 등록할 수 있습니다.', 'alert');
+      selectedKeywords.push(keyword);
+      keywordInput.value = '';
+      updateKeywordsDisplay();
+    });
+
+    keywordInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); addKeywordButton.click(); }
+    });
+
+    // Preset checkboxes
+    presetCheckboxes.forEach(checkbox => {
+      checkbox.addEventListener('change', () => {
+        const keyword = checkbox.value;
+        if (checkbox.checked) {
+          if (selectedKeywords.length >= 5) { checkbox.checked = false; showModal('등록 불가', '키워드는 최대 5개까지만 등록할 수 있습니다.', 'alert'); return; }
+          if (!selectedKeywords.includes(keyword)) selectedKeywords.push(keyword);
+        } else {
+          selectedKeywords = selectedKeywords.filter(k => k !== keyword);
+        }
+        updateKeywordsDisplay();
+      });
+    });
+
+    // Search news (public)
+    searchNewsButton.addEventListener('click', () => fetchNews(selectedKeywords));
+
+    // Subscribe (requires login)
+    subscribeKeywordsButton.addEventListener('click', async () => {
+      // If not logged in, redirect to login (but encourage to choose keywords)
+      if (!USERNAME) {
+        if (selectedKeywords.length === 0) { showModal('키워드 미선택', '구독을 위해 키워드를 1개 이상 선택하거나 입력해주세요.', 'alert'); return; }
+        window.location.href = URL_LOGIN;
+        return;
+      }
+      if (selectedKeywords.length === 0) { showModal('키워드 미선택', '구독할 키워드를 1개 이상 선택하거나 입력해주세요.', 'alert'); return; }
+      await saveKeywords(selectedKeywords);
+      fetchNews(selectedKeywords);
+    });
+
+    // Save keywords to backend
+    async function saveKeywords(keywordsToSave) {
+      try {
+        const response = await fetch('/update_keywords', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ keywords: keywordsToSave })
+        });
+        const result = await response.json();
+        if (result.status === 'success') {
+          userKeywords = [...keywordsToSave];
+          const currentSubscriptionDiv = document.getElementById('current-subscription');
+          if (currentSubscriptionDiv) currentSubscriptionDiv.textContent = userKeywords.length > 0 ? userKeywords.join(', ') : '등록된 구독 키워드가 없습니다.';
+          showModal('구독 완료', '구독 키워드가 성공적으로 저장되었습니다.', 'success');
+        } else {
+          showModal('저장 오류', result.message || '키워드 저장 중 오류가 발생했습니다.', 'error');
+        }
+      } catch (error) {
+        showModal('네트워크 오류', '서버와 통신하는 데 실패했습니다.', 'error');
+      }
+    }
+
+    // Fetch news from backend
+    async function fetchNews(keywordsToSearch) {
+      if (!keywordsToSearch.length) {
+        newsResultsDiv.innerHTML = '<p class="text-gray-500 text-center py-10">검색할 키워드를 선택하거나 입력해 주세요.</p>';
+        return;
+      }
+      newsResultsDiv.innerHTML = '';
+      initialMessage.classList.add('hidden');
+      loadingSpinner.classList.remove('hidden');
+
+      try {
+        const response = await fetch('/search_news', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ keywords: keywordsToSearch })
+        });
+        const result = await response.json();
+        loadingSpinner.classList.add('hidden');
+
+        if (result.status === 'error') {
+          newsResultsDiv.innerHTML = `<p class="text-red-500 text-center py-10">뉴스 검색 오류: ${result.message}</p>`;
+          showModal('검색 실패', result.message, 'error');
+          return;
+        }
+        renderNews(result.results);
+      } catch (error) {
+        loadingSpinner.classList.add('hidden');
+        newsResultsDiv.innerHTML = '<p class="text-red-500 text-center py-10">네트워크 오류로 뉴스를 가져오지 못했습니다.</p>';
+      }
+    }
+
+    // Render news
+    function renderNews(results) {
+      if (!results || Object.keys(results).length === 0) {
+        newsResultsDiv.innerHTML = '<p class="text-gray-500 text-center py-10">검색 결과를 찾을 수 없습니다.</p>';
+        return;
+      }
+      let html = '';
+      for (const keyword in results) {
+        const articles = results[keyword] || [];
+        if (articles.length) {
+          html += `
+            <div class="border-b pb-4 mb-4">
+              <h3 class="text-lg font-bold text-indigo-700 mb-3 p-2 bg-indigo-50 rounded-lg shadow-sm">#${keyword} (${articles.length}건)</h3>
+              <ul class="space-y-3">
+                ${articles.map(a => `
+                  <li class="p-3 border rounded-lg hover:bg-gray-50 transition">
+                    <a href="${a.link}" target="_blank" class="text-gray-800 hover:text-indigo-600 font-medium leading-relaxed block">${a.title}</a>
+                    <p class="text-xs text-gray-400 mt-1">${(a.link||'').split('/')[2] || ''}</p>
+                  </li>`).join('')}
+              </ul>
+            </div>`;
+        } else {
+          html += `
+            <div class="border-b pb-4 mb-4">
+              <h3 class="text-lg font-bold text-indigo-700 mb-3 p-2 bg-indigo-50 rounded-lg shadow-sm">#${keyword} (0건)</h3>
+              <p class="text-gray-500 text-sm pl-2">최근 뉴스를 찾을 수 없습니다.</p>
+            </div>`;
+        }
+      }
+      newsResultsDiv.innerHTML = html;
+    }
+
+    // Modal
+    function showModal(title, message, type) {
+      modalTitle.textContent = title;
+      modalMessage.textContent = message;
+      modalTitle.classList.remove('text-red-600', 'text-green-600', 'text-gray-900');
+      let buttonHtml = '';
+      if (type === 'success') {
+        modalTitle.classList.add('text-green-600');
+        buttonHtml = `<button onclick="document.getElementById('status-modal').style.display='none'" class="w-full py-2 px-4 rounded-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700">닫기</button>`;
+      } else {
+        modalTitle.classList.add('text-red-600');
+        buttonHtml = `<button onclick="document.getElementById('status-modal').style.display='none'" class="w-full py-2 px-4 rounded-lg text-sm font-medium text-white bg-red-600 hover:bg-red-700">확인</button>`;
+      }
+      modalFooter.innerHTML = buttonHtml;
+      statusModal.style.display = 'flex';
+    }
+
+    // Initial state: reflect preset checkboxes and display
+    if (userKeywords.length > 0 && USERNAME) {
+      presetCheckboxes.forEach(cb => { if (userKeywords.includes(cb.value)) cb.checked = true; });
+      selectedKeywords = [...userKeywords];
+      updateKeywordsDisplay();
+      // optionally fetchNews(userKeywords);
+    } else {
+      updateKeywordsDisplay();
+      initialMessage.classList.remove('hidden');
+    }
+  });
+  </script>
+</body>
+</html>
